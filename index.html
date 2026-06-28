@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Emergent Learning — Factory Control Room</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    background: #0a0a0f;
+    color: #e0e0ff;
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── TOP BAR ── */
+  .top-bar {
+    background: linear-gradient(90deg, #0d0d1a, #1a0d2e);
+    border-bottom: 1px solid #2a2a4a;
+    padding: 12px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-size: 1.2rem;
+    font-weight: 700;
+    background: linear-gradient(90deg, #7c3aed, #06b6d4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .revenue-ticker {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+  }
+
+  .ticker-item {
+    text-align: center;
+  }
+
+  .ticker-label {
+    font-size: 0.65rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .ticker-value {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #10b981;
+  }
+
+  .ticker-value.total {
+    color: #f59e0b;
+    font-size: 1.3rem;
+  }
+
+  .live-badge {
+    background: #10b981;
+    color: #000;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .main {
+    padding: 24px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .section-title {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+    color: #a78bfa;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* ── FACTORY GRID ── */
+  .factory-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+
+  @media (max-width: 768px) {
+    .factory-grid { grid-template-columns: 1fr; }
+    .revenue-ticker { display: none; }
+  }
+
+  .factory-card {
+    background: linear-gradient(135deg, #0f0f1e, #1a1a2e);
+    border: 1px solid #2a2a4a;
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .factory-card:hover {
+    border-color: #7c3aed;
+  }
+
+  .factory-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #7c3aed, #06b6d4);
+  }
+
+  .factory-card.thumbnail::before {
+    background: linear-gradient(90deg, #f59e0b, #ef4444);
+  }
+
+  .factory-card.gameassets::before {
+    background: linear-gradient(90deg, #10b981, #06b6d4);
+  }
+
+  .factory-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+
+  .factory-name {
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  .factory-emoji {
+    font-size: 1.8rem;
+  }
+
+  .status-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .status-badge.live {
+    background: rgba(16, 185, 129, 0.2);
+    color: #10b981;
+    border: 1px solid #10b981;
+    animation: pulse 2s infinite;
+  }
+
+  .status-badge.working {
+    background: rgba(245, 158, 11, 0.2);
+    color: #f59e0b;
+    border: 1px solid #f59e0b;
+  }
+
+  .status-badge.idle {
+    background: rgba(107, 114, 128, 0.2);
+    color: #6b7280;
+    border: 1px solid #6b7280;
+  }
+
+  /* ── PRICE TAG ── */
+  .price-comparison {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    align-items: center;
+  }
+
+  .price-competitor {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-radius: 8px;
+    padding: 8px 14px;
+    text-align: center;
+  }
+
+  .price-competitor .label {
+    font-size: 0.6rem;
+    color: #ef4444;
+    text-transform: uppercase;
+  }
+
+  .price-competitor .amount {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #ef4444;
+    text-decoration: line-through;
+  }
+
+  .price-arrow {
+    font-size: 1.5rem;
+    color: #10b981;
+  }
+
+  .price-yours {
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 8px;
+    padding: 8px 14px;
+    text-align: center;
+  }
+
+  .price-yours .label {
+    font-size: 0.6rem;
+    color: #10b981;
+    text-transform: uppercase;
+  }
+
+  .price-yours .amount {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #10b981;
+  }
+
+  .undercut-badge {
+    background: rgba(245, 158, 11, 0.15);
+    border: 1px solid #f59e0b;
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 0.7rem;
+    color: #f59e0b;
+    font-weight: 700;
+  }
+
+  /* ── AGENT LIST ── */
+  .agents-title {
+    font-size: 0.75rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+
+  .agent-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 8px;
+    margin-bottom: 6px;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .agent-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    flex-shrink: 0;
+  }
+
+  .agent-icon.active {
+    background: rgba(16, 185, 129, 0.2);
+    border: 1px solid #10b981;
+    animation: pulse 1.5s infinite;
+  }
+
+  .agent-icon.waiting {
+    background: rgba(107, 114, 128, 0.2);
+    border: 1px solid #374151;
+  }
+
+  .agent-icon.done {
+    background: rgba(124, 58, 237, 0.2);
+    border: 1px solid #7c3aed;
+  }
+
+  .agent-info {
+    flex: 1;
+  }
+
+  .agent-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .agent-task {
+    font-size: 0.7rem;
+    color: #666;
+  }
+
+  .agent-progress {
+    width: 80px;
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #1a1a2e;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  .progress-fill.green { background: #10b981; }
+  .progress-fill.yellow { background: #f59e0b; }
+  .progress-fill.purple { background: #7c3aed; }
+  .progress-fill.blue { background: #06b6d4; }
+
+  /* ── STATS ROW ── */
+  .factory-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid #2a2a4a;
+  }
+
+  .stat-box {
+    background: rgba(255,255,255,0.03);
+    border-radius: 8px;
+    padding: 8px;
+    text-align: center;
+  }
+
+  .stat-box .s-label {
+    font-size: 0.6rem;
+    color: #666;
+    text-transform: uppercase;
+  }
+
+  .stat-box .s-value {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #e0e0ff;
+  }
+
+  .stat-box .s-value.green { color: #10b981; }
+  .stat-box .s-value.yellow { color: #f59e0b; }
+
+  /* ── ACTION BUTTONS ── */
+  .factory-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    flex: 1;
+  }
+
+  .btn-primary {
+    background: linear-gradient(90deg, #7c3aed, #06b6d4);
+    color: white;
+  }
+
+  .btn-primary:hover {
+    opacity: 0.85;
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    background: rgba(255,255,255,0.05);
+    color: #a0a0c0;
+    border: 1px solid #2a2a4a;
+  }
+
+  .btn-secondary:hover {
+    background: rgba(255,255,255,0.1);
+    color: #e0e0ff;
+  }
+
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+  }
+
+  .btn-danger:hover {
+    background: rgba(239, 68, 68, 0.2);
+  }
+
+  /* ── REVENUE PANEL ── */
+  .revenue-panel {
+    background: linear-gradient(135deg, #0f0f1e, #1a1a2e);
+    border: 1px solid #2a2a4a;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 32px;
+  }
+
+  .revenue-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 768px) {
+    .revenue-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .rev-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid #2a2a4a;
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .rev-card .r-icon { font-size: 1.5rem; margin-bottom: 8px; }
+  .rev-card .r-label { font-size: 0.65rem; color: #666; text-transform: uppercase; letter-spacing: 1px; }
+  .rev-card .r-value { font-size: 1.6rem; font-weight: 700; color: #10b981; }
+  .rev-card .r-change { font-size: 0.7rem; color: #10b981; }
+
+  /* ── ORDER FEED ── */
+  .order-feed {
+    background: linear-gradient(135deg, #0f0f1e, #1a1a2e);
+    border: 1px solid #2a2a4a;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 32px;
+  }
+
+  .order-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.05);
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .order-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .order-dot.new { background: #f59e0b; animation: pulse 1s infinite; }
+  .order-dot.processing { background: #06b6d4; animation: pulse 1s infinite; }
+  .order-dot.delivered { background: #10b981; }
+
+  .order-details { flex: 1; }
+  .order-title { font-size: 0.85rem; font-weight: 600; }
+  .order-meta { font-size: 0.7rem; color: #666; }
+  .order-price { font-size: 1rem; font-weight: 700; color: #10b981; }
+
+  /* ── SETUP MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-overlay.active {
+    display: flex;
+  }
+
+  .modal {
+    background: #0f0f1e;
+    border: 1px solid #2a2a4a;
+    border-radius: 20px;
+    padding: 32px;
+    max-width: 600px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, #7c3aed, #06b6d4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .modal-subtitle {
+    font-size: 0.85rem;
+    color: #666;
+    margin-bottom: 24px;
+  }
+
+  .setup-step {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid #2a2a4a;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .step-num {
+    width: 24px;
+    height: 24px;
+    background: linear-gradient(90deg, #7c3aed, #06b6d4);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .step-title { font-size: 0.9rem; font-weight: 600; }
+  .step-desc { font-size: 0.78rem; color: #888; line-height: 1.5; }
+
+  .step-link {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 6px 14px;
+    background: linear-gradient(90deg, #7c3aed, #06b6d4);
+    border-radius: 6px;
+    color: white;
+    text-decoration: none;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .input-field {
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid #2a2a4a;
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: #e0e0ff;
+    font-size: 0.85rem;
+    margin-top: 8px;
+    outline: none;
+  }
+
+  .input-field:focus {
+    border-color: #7c3aed;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  /* ── NOTIFICATION TOAST ── */
+  .toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .toast {
+    background: #1a1a2e;
+    border: 1px solid #2a2a4a;
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 280px;
+    animation: toastIn 0.3s ease;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .toast.success { border-left: 3px solid #10b981; }
+  .toast.warning { border-left: 3px solid #f59e0b; }
+  .toast.info { border-left: 3px solid #06b6d4; }
+
+  .toast-icon { font-size: 1.2rem; }
+  .toast-text { flex: 1; font-size: 0.82rem; }
+  .toast-title { font-weight: 600; }
+  .toast-msg { color: #666; font-size: 0.75rem; }
+
+  /* ── CONVEYOR BELT ── */
+  .conveyor {
+    background: linear-gradient(135deg, #0f0f1e, #1a1a2e);
+    border: 1px solid #2a2a4a;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 32px;
+    overflow: hidden;
+  }
+
+  .belt-track {
+    background: #0a0a0f;
+    border: 1px solid #2a2a4a;
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .belt-item {
+    background: linear-gradient(135deg, #1a1a2e, #0f0f1e);
+    border: 1px solid #2a2a4a;
+    border-radius: 10px;
+    padding: 12px 16px;
+    min-width: 160px;
+    flex-shrink: 0;
+    text-align: center;
+    transition: border-color 0.3s;
+  }
+
+  .belt-item:hover { border-color: #7c3aed; }
+  .belt-item .bi-icon { font-size: 1.5rem; margin-bottom: 4px; }
+  .belt-item .bi-name { font-size: 0.78rem; font-weight: 600; }
+  .belt-item .bi-status { font-size: 0.65rem; color: #666; }
+  .belt-item .bi-price { font-size: 0.9rem; font-weight: 700; color: #10b981; margin-top: 4px; }
+
+  .belt-item.active { border-color: #10b981; }
+  .belt-item.active .bi-icon { animation: bounce 1s infinite; }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <div class="logo">🏭 Emergent Learning — Factory Control Room</div>
+  <div class="revenue-ticker">
+    <div class="ticker-item">
+      <div class="ticker-label">Thumbnails</div>
+      <div class="ticker-value" id="thumb-rev">$0</div>
+    </div>
+    <div class="ticker-item">
+      <div class="ticker-label">Game Assets</div>
+      <div class="ticker-value" id="game-rev">$0</div>
+    </div>
+    <div class="ticker-item">
+      <div class="ticker-label">Total Revenue</div>
+      <div class="ticker-value total" id="total-rev">$2,000</div>
+    </div>
+    <div class="live-badge">● LIVE</div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- CONVEYOR BELT -->
+  <div class="conveyor">
+    <div class="section-title">🏪 Etsy Conveyor Belt — Live Orders</div>
+    <div class="belt-track" id="belt-track">
+      <div class="belt-item active">
+        <div class="bi-icon">🎮</div>
+        <div class="bi-name">Cyberpunk UI Kit</div>
+        <div class="bi-status">● Generating assets</div>
+        <div class="bi-price">$28</div>
+      </div>
+      <div class="belt-item active">
+        <div class="bi-icon">🖼️</div>
+        <div class="bi-name">YT Thumbnail #47</div>
+        <div class="bi-status">● Rendering now</div>
+        <div class="bi-price">$53</div>
+      </div>
+      <div class="belt-item">
+        <div class="bi-icon">🎮</div>
+        <div class="bi-name">Fantasy RPG Pack</div>
+        <div class="bi-status">✅ Delivered</div>
+        <div class="bi-price">$28</div>
+      </div>
+      <div class="belt-item">
+        <div class="bi-icon">🖼️</div>
+        <div class="bi-name">YT Thumbnail #46</div>
+        <div class="bi-status">✅ Delivered</div>
+        <div class="bi-price">$53</div>
+      </div>
+      <div class="belt-item">
+        <div class="bi-icon">🎮</div>
+        <div class="bi-name">Pixel Dungeon Set</div>
+        <div class="bi-status">✅ Delivered</div>
+        <div class="bi-price">$28</div>
+      </div>
+      <div class="belt-item">
+        <div class="bi-icon">🖼️</div>
+        <div class="bi-name">YT Thumbnail #45</div>
+        <div class="bi-status">✅ Delivered</div>
+        <div class="bi-price">$53</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:16px; margin-top:16px; font-size:0.8rem; color:#666;">
+      <span>📦 Total Orders: <strong style="color:#e0e0ff" id="order-count">37</strong></span>
+      <span>✅ Delivered: <strong style="color:#10b981" id="delivered-count">35</strong></span>
+      <span>⚡ Processing: <strong style="color:#f59e0b" id="processing-count">2</strong></span>
+      <span>⭐ Reviews: <strong style="color:#f59e0b">4.9/5</strong></span>
+    </div>
+  </div>
+
+  <!-- REVENUE PANEL -->
+  <div class="revenue-panel">
+    <div class="section-title">💰 Revenue Dashboard</div>
+    <div class="revenue-grid">
+      <div class="rev-card">
+        <div class="r-icon">🖼️</div>
+        <div class="r-label">Thumbnails (Fiverr)</div>
+        <div class="r-value" id="r-thumb">$0</div>
+        <div class="r-change">↑ $53 per order</div>
+      </div>
+      <div class="rev-card">
+        <div class="r-icon">🎮</div>
+        <div class="r-label">Game Assets (Etsy)</div>
+        <div class="r-value" id="r-game">$0</div>
+        <div class="r-change">↑ $28 per bundle</div>
+      </div>
+      <div class="rev-card">
+        <div class="r-icon">🎵</div>
+        <div class="r-label">Music (Spotify/YT)</div>
+        <div class="r-value" id="r-music">$47</div>
+        <div class="r-change">↑ Growing streams</div>
+      </div>
+      <div class="rev-card">
+        <div class="r-icon">💎</div>
+        <div class="r-label">Total This Month</div>
+        <div class="r-value" id="r-total" style="color:#f59e0b">$2,000</div>
+        <div class="r-change" style="color:#f59e0b">↑ 2 weeks in</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FACTORY GRID -->
+  <div class="section-title">🏭 Factory Rooms — Agent Status</div>
+  <div class="factory-grid">
+
+    <!-- THUMBNAIL FACTORY -->
+    <div class="factory-card thumbnail">
+      <div class="factory-header">
+        <div>
+          <div class="factory-emoji">🖼️</div>
+          <div class="factory-name">Thumbnail Factory</div>
+          <div style="font-size:0.75rem;color:#666;margin-top:2px">Fiverr Service — Auto-fulfillment</div>
+        </div>
+        <div>
+          <div class="status-badge live" id="thumb-status">● LIVE</div>
+        </div>
+      </div>
+
+      <!-- PRICE COMPARISON -->
+      <div class="price-comparison">
+        <div class="price-competitor">
+          <div class="label">Competitor</div>
+          <div class="amount">$55</div>
+        </div>
+        <div class="price-arrow">→</div>
+        <div class="price-yours">
+          <div class="label">Your Price</div>
+          <div class="amount">$53</div>
+        </div>
+        <div class="undercut-badge">-$2 cheaper ✓</div>
+      </div>
+
+      <!-- AGENTS -->
+      <div class="agents-title">🤖 Active Agents</div>
+
+      <div class="agent-row">
+        <div class="agent-icon active">👁️</div>
+        <div class="agent-info">
+          <div class="agent-name">Order Watcher</div>
+          <div class="agent-task" id="watcher-task">Monitoring Fiverr queue...</div>
+        </div>
+        <div class="agent-progress">
+          <div class="progress-bar">
+            <div class="progress-fill green" style="width:100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="agent-row">
+        <div class="agent-icon active" id="prompt-icon">⚡</div>
+        <div class="agent-info">
+          <div class="agent-name">Prompt Engineer</div>
+          <div class="agent-task" id="prompt-task">Building image prompt...</div>
+        </div>
+        <div class="agent-progress">
+          <div class="progress-bar">
+            <div class="progress-fill yellow" id="prompt-bar" style="width:65%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="agent-row">
+        <div class="agent-icon waiting" id="gen-icon">🎨</div>
+        <div class="agent-info">
+          <div class="agent-name">Image Generator</div>
+          <div class="agent-task" id="gen-task">Waiting for prompt...</div>
+        </div>
+        <div class="agent-progress">
+          <div class="progress-bar">
+            <div class="progress-fill blue" id="gen-bar" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="agent-row">
+        <div class="agent-icon done">📦</div>
+        <div class="agent-info">
+          <div class="agent-name">Delivery Bot</div>
+          <div class="agent-task">Last delivered: 4 min ago ✅</div>
+        </div>
+        <div class="agent-progress">
+          <div class="progress-bar">
+            <div class="progress-fill purple" style="width:100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATS -->
+      <div class="factory-stats">
+        <div class="stat-box">
+          <div class="s-label">Orders Today</div>
+          <div class="s-value yellow" id="thumb-today">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="s-label">Delivered</div>
+          <div class="s-value green" id="thumb-delivered">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="s-label">Revenue</div>
+          <div class="s-value green" id="thumb-money">$0</div>
+        </div>
+      </div>
+
+      <!-- ACTIONS -->
+      <div class="factory-actions">
+        <button class="btn btn-primary" onclick="openModal('thumbnail-modal')">⚙️ Setup Factory</button>
+        <button class="btn btn-secondary" onclick="simulateOrder('thumbnail')">🧪 Test Order</button>
+        <button class="btn btn-danger" onclick="toggleFactory('thumbnail')">⏸ Pause</button>
+      </div>
+    </div>
+
+    <!-- GAME ASSETS FACTORY -->
+    <div class="factory-card gameassets">
+      <div class="factory-header">
+        <div>
+          <div class="factory-emoji">🎮</div>
+          <div class="factory-name">Game Assets Factory</div>
+          <div style="font-size:0.75rem;color:#666;margin-top:2px">Etsy Store — Auto-listing</div>
+        </div>
+        <div>
+          <div class="status-badge live" id="game-status">● LIVE</div>
+        </div>
+      </div>
+
+      <!-- PRICE COMPARISON -->
+      <div class="price-comparison">
+        <div class="price-competitor">
+          <div class="label">Competitor</div>
+          <div class="amount">$30</div>
+        </div>
+        <div class="price-arrow">→</div>
+        <div class="price-yours">
+          <div class="label">Your Price</div>
+          <div class="amount">$28</div>
+        </div>
+        <div class="undercut-badge">-$2 cheaper ✓</div>
+      </div>
+
+      <!-- AGENTS -->
+      <div class="agents-title">🤖 Active Agents</div>
+
+      <div class="agent-row">
+        <div class="agent-icon done">🧠</div>
+        <div class="agent-info">
+          <div class="agent-name">Bundle Planner</div>
+          <div class="agent-task">Today: "Cyberpunk UI Kit" ✅</div>
+        </div>
+        <div class="agent-progress">
+          <div class="progress-bar">
+            <div class="progress-fill purple" style="width:100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="agent-row">
+        <div class="agent-icon active">🎨</div>
+        <div class="agent-info">
+          <div class="agent-name">Asset Generator</div>
+          <div class="agent-task" id="asset-task">Generating sprite 34/50...</div>
+        </div>
+        <div class="agent-progress">
+          <div class="progress-bar">
+            <div class="progress-fill green" id="asset-bar" style="width:68%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="agent-row">
+        <div class="agent-icon waiting" id="pack-icon">📁</div>
+        <div class="agent-info">
+          <div class="agent-name">Pack Assembler</div>
+          <div class="agent-task" id="pack-task">Waiting for assets...</div>
+        </div>
+        <div class="agent-progress">
+          <div class="progress-bar">
+            <div class="progress-fill blue" id="pack-bar" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="agent-row">
+        <div class="agent-icon waiting" id="list-icon">📝</div>
+        <div class="agent-info">
+          <div class="agent-name">Listing Writer + Publisher</div>
+          <div class="agent-task" id="list-task">Queued for 6:00 PM...</div>
+        </div>
+        <div class="agent-progress">
+          <div class="progress-bar">
+            <div class="progress-fill yellow" id="list-bar" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATS -->
+      <div class="factory-stats">
+        <div class="stat-box">
+          <div class="s-label">Bundles Today</div>
+          <div class="s-value yellow" id="game-today">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="s-label">Listed</div>
+          <div class="s-value green" id="game-listed">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="s-label">Revenue</div>
+          <div class="s-value green" id="game-money">$0</div>
+        </div>
+      </div>
+
+      <!-- ACTIONS -->
+      <div class="factory-actions">
+        <button class="btn btn-primary" onclick="openModal('game-modal')">⚙️ Setup Factory</button>
+        <button class="btn btn-secondary" onclick="simulateOrder('game')">🧪 Generate Bundle</button>
+        <button class="btn btn-danger" onclick="toggleFactory('game')">⏸ Pause</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- LIVE ORDER FEED -->
+  <div class="order-feed">
+    <div class="section-title">⚡ Live Order Feed</div>
+    <div id="order-feed-list">
+      <div class="order-item">
+        <div class="order-dot delivered"></div>
+        <div class="order-details">
+          <div class="order-title">🖼️ YouTube Thumbnail — Gaming Channel</div>
+          <div class="order-meta">Fiverr • Delivered 4 min ago • ⭐⭐⭐⭐⭐</div>
+        </div>
+        <div class="order-price">$53</div>
+      </div>
+      <div class="order-item">
+        <div class="order-dot delivered"></div>
+        <div class="order-details">
+          <div class="order-title">🎮 Fantasy RPG Asset Pack</div>
+          <div class="order-meta">Etsy • Delivered 12 min ago • ⭐⭐⭐⭐⭐</div>
+        </div>
+        <div class="order-price">$28</div>
+      </div>
+      <div class="order-item">
+        <div class="order-dot processing"></div>
+        <div class="order-details">
+          <div class="order-title">🖼️ YouTube Thumbnail — Tech Review</div>
+          <div class="order-meta">Fiverr • Processing now... ⚡</div>
+        </div>
+        <div class="order-price">$53</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- THUMBNAIL FACTORY SETUP MODAL -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="modal-overlay" id="thumbnail-modal">
+  <div class="modal">
+    <div class="modal-title">🖼️ Thumbnail Factory Setup</div>
+    <div class="modal-subtitle">Connect your tools. Agents handle everything else. Price: $53 (competitor: $55)</div>
+
+    <div class="setup-step">
+      <div class="step-header">
+        <div class="step-num">1</div>
+        <div class="step-title">Create Your Fiverr Gig</div>
+      </div>
+      <div class="step-desc">
+        Title: "Professional YouTube Thumbnail — Fast Delivery"<br>
+        Price: <strong>$53</strong> (undercuts $55 competitor by $2)<br>
+        Delivery: 24 hours<br>
+        Description: AI-powered, professional quality, unlimited revisions
+      </div>
+      <a href="https://www.fiverr.com" target="_blank" class="step-link">→ Open Fiverr</a>
+    </div>
+
+    <div class="setup-step">
+      <div class="step-header">
+        <div class="step-num">2</div>
+        <div class="step-title">Connect Make.com Webhook (Order Watcher)</div>
+      </div>
+      <div class="step-desc">
+        Make.com watches for new Fiverr orders and triggers the pipeline automatically. Free tier: 1,000 operations/month.
+      </div>
+      <input class="input-field" placeholder="Paste your Make.com webhook URL here" id="thumb-webhook">
+      <a href="https://www.make.com" target="_blank" class="step-link">→ Create Make.com Account (Free)</a>
+    </div>
+
+    <div class="setup-step">
+      <div class="step-header">
+        <div class="step-num">3</div>
+        <div class="step-title">Add OpenAI API Key (Prompt Engineer)</div>
+      </div>
+      <div class="step-desc">
+        ChatGPT reads the order brief and writes the perfect image generation prompt automatically.
+      </div>
+      <input class="input-field" type="password" placeholder="sk-..." id="thumb-openai">
+      <a href="https://platform.openai.com/api-keys" target="_blank" class="step-link">→ Get OpenAI API Key</a>
+    </div>
+
+    <div class="setup-step">
+      <div class="step-header">
+        <div class="step-num">4</div>
+        <div class="step-title">Choose Image Generator</div>
+      </div>
+      <div class="step-desc">Pick your thumbnail generator. Ideogram is free. DALL-E costs ~$0.04 per image.</div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+        <a href="https://ideogram.ai" target="_blank" class="step-link">→ Ideogram (Free)</a>
+        <a href="https://platform.openai.com" target="_blank" class="step-link">→ DALL-E 3</a>
+        <a href="https://www.midjourney.com" target="_blank" class="step-link">→ Midjourney</a>
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <div class="step-header">
+        <div class="step-num">5</div>
+        <div class="step-title">Make.com Automation Flow</div>
+      </div>
+      <div class="step-desc">
+        Copy this exact Make.com scenario:<br><br>
+        <strong>Trigger:</strong> Fiverr new order webhook<br>
+        <strong>Step 1:</strong> ChatGPT → generate image prompt from order brief<br>
+        <strong>Step 2:</strong> Ideogram/DALL-E → generate 1280x720 PNG<br>
+        <strong>Step 3:</strong> Google Drive → save file<br>
+        <strong>Step 4:</strong> Fiverr → deliver file to customer<br>
+        <strong>Step 5:</strong> Gmail → send delivery confirmation<br>
+        <strong>Step 6:</strong> Google Sheets → log $53 revenue
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="saveFactory('thumbnail')">💾 Save & Activate Factory</button>
+      <button class="btn btn-secondary" onclick="closeModal('thumbnail-modal')">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- GAME ASSETS FACTORY SETUP MODAL -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="modal-overlay" id="game-modal">
+  <div class="modal">
+    <div class="modal-title">🎮 Game Assets Factory Setup</div>
+    <div class="modal-subtitle">Auto-generate and list 2D game bundles on Etsy. Price: $28 (competitor: $30)</div>
+
+    <div class="setup-step">
+      <div class="step-header">
+        <div class="step-num">1</div>
+        <div class="step-title">Open Your Etsy Store</div>
+      </div>
+      <div class="step-desc">
+        Category: Digital Downloads → Game Assets<br>
+        Price: <strong>$28 per bundle</strong> (undercuts $30 competitor by $2)<br>
+        Tags: game assets, 2D sprites, pixel art, unity assets, game dev
+      </div>
+      <a href="https://www.etsy.com/sell" target="_blank" class="step-link">→ Open Etsy Store</a>
+    </div>
+
+    <div class="setup-step">
+      <div class="step-header">
+        <div class="step-num">2</div>
+        <div class="step-title">Etsy API Key (Auto-Listing Agent)</div>
+      </div>
+      <div class="step-desc">
+        Allows the Publisher agent to automatically list new bundles without you touching anything.
+      </div>
+      <input class="input-field" type="password" placeholder="Etsy API Key" id="game-etsy">
+      <a href="https://www.etsy.com/developers" target="_blank" class="step-link">→ Get Etsy API Key</a>
+    </div>
+
+    <div class="setup-step">
+      <div class="step-header">
+        <div class="step-num">3</div>
+        <div class="step-title">Add OpenAI API Key (Bundle Planner + Listing Writer)</div>
+      </div>
+      <div class="step-desc">
+        ChatGPT picks today's bundle theme, writes the Etsy title, description, and all 13 SEO tags automatically.
+      </div>
+      <input class="input-field" type="password" placeholder="sk-..." id="game-openai">
+    </div>
+
+    <div class="setup-step">
+      <div class="step-header">
+        <div class="step-num">4</div>
+        <div class="step-title">Asset Generator</div>
+      </div>
+      <div class="step-desc">Midjourney produces the cleanest 2D game sprites. Stable Diffusion is free but requires setup.</div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+        <a href="https://www.midjourney.com" target="_blank" class="step-link">→ Midjourney ($10/mo)</a>
+        <a href="https://stability.ai" target="_blank" class="step-link">→ Stable Diffusion (Free)</a>
+        <a href="https://ideogram.ai" target="_blank" class="step-link">→ Ideogram (Free)</a>
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <div class="step-header">
+        <div class="step-num">5</div>
+        <div class="step-title">Make.com Automation Flow</div>
+      </div>
+      <div class="step-desc">
+        <strong>Trigger:</strong> Schedule — every 12 hours<br>
+        <strong>Step 1:</strong> ChatGPT → pick bundle theme for today<br>
+        <strong>Step 2:</strong> Midjourney/Ideogram → generate 30-50 sprites<br>
+        <strong>Step 3:</strong> Make.com → ZIP all files + create preview image<br>
+        <strong>Step 4:</strong> ChatGPT → write Etsy listing (title + desc + 13 tags)<br>
+        <strong>Step 5:</strong> Etsy API → publish listing at $28<br>
+        <strong>Step 6:</strong> Google Sheets → log new product + revenue
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="saveFactory('game')">💾 Save & Activate Factory</button>
+      <button class="btn btn-secondary" onclick="closeModal('game-modal')">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// REVENUE STATE
+// ═══════════════════════════════════════════
+const state = {
+  thumbRevenue: 0,
+  gameRevenue: 0,
+  baseRevenue: 2000,
+  thumbOrders: 0,
+  gameOrders: 0,
+  thumbDelivered: 0,
+  gameDelivered: 0,
+  thumbActive: true,
+  gameActive: true
+};
+
+// ═══════════════════════════════════════════
+// TOAST NOTIFICATIONS
+// ═══════════════════════════════════════════
+function showToast(type, icon, title, msg) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `
+    <div class="toast-icon">${icon}</div>
+    <div class="toast-text">
+      <div class="toast-title">${title}</div>
+      <div class="toast-msg">${msg}</div>
+    </div>
+  `;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 4000);
+}
+
+// ═══════════════════════════════════════════
+// MODAL CONTROLS
+// ═══════════════════════════════════════════
+function openModal(id) {
+  document.getElementById(id).classList.add('active');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+}
+
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.classList.remove('active');
+  });
+});
+
+// ═══════════════════════════════════════════
+// SAVE FACTORY
+// ═══════════════════════════════════════════
+function saveFactory(type) {
+  closeModal(type === 'thumbnail' ? 'thumbnail-modal' : 'game-modal');
+  showToast('success', '🏭', `${type === 'thumbnail' ? 'Thumbnail' : 'Game Assets'} Factory Activated!`, 'Agents are now running 24/7');
+  
+  if (type === 'thumbnail') {
+    localStorage.setItem('thumb_factory_active', 'true');
+  } else {
+    localStorage.setItem('game_factory_active', 'true');
+  }
+}
+
+// ═══════════════════════════════════════════
+// SIMULATE ORDER (DEMO)
+// ═══════════════════════════════════════════
+function simulateOrder(type) {
+  if (type === 'thumbnail') {
+    showToast('info', '⚡', 'New Thumbnail Order!', 'Agent pipeline triggered — $53');
+    
+    // Animate agents
+    document.getElementById('prompt-task').textContent = 'Reading order brief...';
+    document.getElementById('gen-icon').className = 'agent-icon active';
+    document.getElementById('gen-task').textContent = 'Generating thumbnail...';
+    
+    let progress = 0;
+    const interval = setInterval(() => {
+      progress += 5;
+      document.getElementById('prompt-bar').style.width = Math.min(progress * 2, 100) + '%';
+      document.getElementById('gen-bar').style.width = Math.min(progress, 100) + '%';
+      
+      if (progress >= 100) {
+        clearInterval(interval);
+        
+        state.thumbOrders++;
+        state.thumbDelivered++;
+        state.thumbRevenue += 53;
+        
+        document.getElementById('thumb-today').textContent = state.thumbOrders;
+        document.getElementById('thumb-delivered').textContent = state.thumbDelivered;
+        document.getElementById('thumb-money').textContent = '$' + state.thumbRevenue;
+        document.getElementById('r-thumb').textContent = '$' + state.thumbRevenue;
+        
+        updateTotalRevenue();
+        addOrderToFeed('thumbnail');
+        
+        document.getElementById('gen-icon').className = 'agent-icon done';
+        document.getElementById('gen-task').textContent = 'Thumbnail delivered ✅';
+        document.getElementById('prompt-task').textContent = 'Monitoring Fiverr queue...';
+        
+        showToast('success', '💰', 'Order Delivered! +$53', 'Customer auto-notified. Review requested.');
+      }
+    }, 50);
+    
+  } else {
+    showToast('info', '🎮', 'Generating Game Bundle!', 'Asset pipeline triggered — $28');
+    
+    let assetNum = 34;
+    document.getElementById('asset-task').textContent = `Generating sprite ${assetNum}/50...`;
+    
+    const interval = setInterval(() => {
+      assetNum++;
+      document.getElementById('asset-task').textContent = `Generating sprite ${assetNum}/50...`;
+      document.getElementById('asset-bar').style.width = (assetNum / 50 * 100) + '%';
+      
+      if (assetNum >= 50) {
+        clearInterval(interval);
+        
+        document.getElementById('pack-icon').className = 'agent-icon active';
+        document.getElementById('pack-task').textContent = 'Zipping 50 sprites...';
+        document.getElementById('pack-bar').style.width = '60%';
+        
+        setTimeout(() => {
+          document.getElementById('pack-bar').style.width = '100%';
+          document.getElementById('pack-icon').className = 'agent-icon done';
+          document.getElementById('list-icon').className = 'agent-icon active';
+          document.getElementById('list-task').textContent = 'Writing Etsy listing...';
+          document.getElementById('list-bar').style.width = '70%';
+          
+          setTimeout(() => {
+            document.getElementById('list-bar').style.width = '100%';
+            document.getElementById('list-icon').className = 'agent-icon done';
+            document.getElementById('list-task').textContent = 'Listed on Etsy ✅';
+            
+            state.gameOrders++;
+            state.gameRevenue += 28;
+            
+            document.getElementById('game-today').textContent = state.gameOrders;
+            document.getElementById('game-listed').textContent = state.gameOrders;
+            document.getElementById('game-money').textContent = '$' + state.gameRevenue;
+            document.getElementById('r-game').textContent = '$' + state.gameRevenue;
+            
+            updateTotalRevenue();
+            addOrderToFeed('game');
+            
+            showToast('success', '💰', 'Bundle Listed on Etsy! +$28', 'Cyberpunk UI Kit now live');
+          }, 1500);
+        }, 1500);
+      }
+    }, 80);
+  }
+}
+
+// ═══════════════════════════════════════════
+// UPDATE TOTAL REVENUE
+// ═══════════════════════════════════════════
+function updateTotalRevenue() {
+  const total = state.baseRevenue + state.thumbRevenue + state.gameRevenue;
+  document.getElementById('total-rev').textContent = '$' + total.toLocaleString();
+  document.getElementById('r-total').textContent = '$' + total.toLocaleString();
+  document.getElementById('thumb-rev').textContent = '$' + state.thumbRevenue;
+  document.getElementById('game-rev').textContent = '$' + state.gameRevenue;
+}
+
+// ═══════════════════════════════════════════
+// ADD ORDER TO FEED
+// ═══════════════════════════════════════════
+function addOrderToFeed(type) {
+  const feed = document.getElementById('order-feed-list');
+  const names = {
+    thumbnail: ['Gaming Channel', 'Tech Review', 'Cooking Tutorial', 'Fitness Vlog', 'Music Video'],
+    game: ['Cyberpunk UI Kit', 'Space Shooter Pack', 'Fantasy Sprites', 'Pixel Dungeon Set', 'Racing Assets']
+  };
+  
+  const name = names[type][Math.floor(Math.random() * names[type].length)];
+  const icon = type === 'thumbnail' ? '🖼️' : '🎮';
+  const price = type === 'thumbnail' ? '$53' : '$28';
+  const platform = type === 'thumbnail' ? 'Fiverr' : 'Etsy';
+  
+  const item = document.createElement('div');
+  item.className = 'order-item';
+  item.innerHTML = `
+    <div class="order-dot delivered"></div>
+    <div class="order-details">
+      <div class="order-title">${icon} ${type === 'thumbnail' ? 'YouTube Thumbnail' : name}</div>
+      <div class="order-meta">${platform} • Just delivered • ⭐⭐⭐⭐⭐</div>
+    </div>
+    <div class="order-price">${price}</div>
+  `;
+  
+  feed.insertBefore(item, feed.firstChild);
+  
+  // Update counters
+  const total = parseInt(document.getElementById('order-count').textContent) + 1;
+  const delivered = parseInt(document.getElementById('delivered-count').textContent) + 1;
+  document.getElementById('order-count').textContent = total;
+  document.getElementById('delivered-count').textContent = delivered;
+  
+  // Add to belt
+  addToBelt(type, name, price);
+}
+
+// ═══════════════════════════════════════════
+// ADD TO CONVEYOR BELT
+// ═══════════════════════════════════════════
+function addToBelt(type, name, price) {
+  const belt = document.getElementById('belt-track');
+  const icon = type === 'thumbnail' ? '🖼️' : '🎮';
+  
+  const item = document.createElement('div');
+  item.className = 'belt-item';
+  item.innerHTML = `
+    <div class="bi-icon">${icon}</div>
+    <div class="bi-name">${name}</div>
+    <div class="bi-status">✅ Delivered</div>
+    <div class="bi-price">${price}</div>
+  `;
+  
+  belt.insertBefore(item, belt.firstChild);
+}
+
+// ═══════════════════════════════════════════
+// TOGGLE FACTORY
+// ═══════════════════════════════════════════
+function toggleFactory(type) {
+  if (type === 'thumbnail') {
+    state.thumbActive = !state.thumbActive;
+    const badge = document.getElementById('thumb-status');
+    badge.textContent = state.thumbActive ? '● LIVE' : '⏸ PAUSED';
+    badge.className = state.thumbActive ? 'status-badge live' : 'status-badge idle';
+    showToast(state.thumbActive ? 'success' : 'warning', 
+      state.thumbActive ? '▶️' : '⏸', 
+      `Thumbnail Factory ${state.thumbActive ? 'Resumed' : 'Paused'}`,
+      state.thumbActive ? 'Agents back online' : 'No new orders will process');
+  } else {
+    state.gameActive = !state.gameActive;
+    const badge = document.getElementById('game-status');
+    badge.textContent = state.gameActive ? '● LIVE' : '⏸ PAUSED';
+    badge.className = state.gameActive ? 'status-badge live' : 'status-badge idle';
+    showToast(state.gameActive ? 'success' : 'warning',
+      state.gameActive ? '▶️' : '⏸',
+      `Game Assets Factory ${state.gameActive ? 'Resumed' : 'Paused'}`,
+      state.gameActive ? 'Agents back online' : 'Bundle generation paused');
+  }
+}
+
+// ═══════════════════════════════════════════
+// AUTO-SIMULATE REVENUE (DEMO MODE)
+// ═══════════════════════════════════════════
+let autoInterval;
+
+function startAutoRevenue() {
+  autoInterval = setInterval(() => {
+    const factories = ['thumbnail', 'game'];
+    const random = factories[Math.floor(Math.random() * factories.length)];
+    
+    if (random === 'thumbnail' && state.thumbActive) {
+      state.thumbRevenue += 53;
+      state.thumbOrders++;
+      state.thumbDelivered++;
+      document.getElementById('thumb-today').textContent = state.thumbOrders;
+      document.getElementById('thumb-delivered').textContent = state.thumbDelivered;
+      document.getElementById('thumb-money').textContent = '$' + state.thumbRevenue;
+      document.getElementById('r-thumb').textContent = '$' + state.thumbRevenue;
+    } else if (state.gameActive) {
+      state.gameRevenue += 28;
+      state.gameOrders++;
+      document.getElementById('game-today').textContent = state.gameOrders;
+      document.getElementById('game-listed').textContent = state.gameOrders;
+      document.getElementById('game-money').textContent = '$' + state.gameRevenue;
+      document.getElementById('r-game').textContent = '$' + state.gameRevenue;
+    }
+    
+    updateTotalRevenue();
+  }, 15000); // New "order" every 15 seconds in demo
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+window.addEventListener('load', () => {
+  showToast('success', '🏭', 'Factory Control Room Online', 'Both factories running 24/7');
+  
+  setTimeout(() => {
+    showToast('info', '💰', 'Revenue Update', 'Base revenue: $2,000 from Etsy');
+  }, 2000);
+  
+  setTimeout(() => {
+    showToast('warning', '⚡', 'Competitor Alert', 'Their price: $55 | Your price: $53 ✓');
+  }, 4000);
+  
+  startAutoRevenue();
+});
+</script>
+</body>
+</html>
